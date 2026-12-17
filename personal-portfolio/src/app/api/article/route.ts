@@ -77,3 +77,24 @@ export async function POST(request: NextRequest) {
     });
   }
 }
+
+export async function GET() {
+  try {
+    
+    await connectToDatabase();
+
+    const articles = await Article.find().sort({ createdAt: -1 });
+
+    return NextResponse.json({ articles }, { status: 200 });
+
+  } catch (error) {
+    
+    console.error("GET /api/articles error:", error);
+
+    return NextResponse.json(
+      errorResponse("Something went wrong while fetching articles."),
+      { status: 500 }
+    );
+    
+  }
+}

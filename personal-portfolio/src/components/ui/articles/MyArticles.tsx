@@ -5,27 +5,44 @@ import { LuHeart, LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import { connectToDatabase } from "@/lib/db";
 import { Article } from "@/models/Articles";
 
+type ArticleType = {
+    _id: string;
+    title: string;
+    slug: string;
+    excerpt: string;
+    content: string;
+    coverImage: string;
+    tags: string[];
+    published: boolean;
+    publishedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+};
+
 export default async function MyArticles() {
 
-    await connectToDatabase();
+    const response = await fetch("http://localhost:3000/api/article", {
+        cache: "no-store",
+    });
 
-    const articles = await Article.find({
-        published: true,
-    })
-        .sort({
-            publishedAt: -1,
-        })
-        .lean();
+    if (!response.ok) {
+        throw new Error("Failed to fetch articles");
+    }
 
+    const data = await response.json();
 
-    const serializedArticles = articles.map((article) => ({
+    const articles = data.articles.filter(
+        (article: { published: boolean }) => article.published === true
+    );
+
+    const serializedArticles = articles.map((article: ArticleType) => ({
         ...article,
         _id: article._id.toString(),
         publishedAt: article.publishedAt
-            ? article.publishedAt.toISOString()
+            ? new Date(article.publishedAt).toISOString()
             : null,
-        createdAt: article.createdAt.toISOString(),
-        updatedAt: article.updatedAt.toISOString(),
+        createdAt: new Date(article.createdAt).toISOString(),
+        updatedAt: new Date(article.updatedAt).toISOString(),
     }));
 
 
@@ -85,10 +102,6 @@ export default async function MyArticles() {
 
 
                     <div className="featured-content">
-
-                        <span className="article-category">
-                            {featuredArticle.tags?.[0] || "WRITING"}
-                        </span>
 
                         <h2>
                             {featuredArticle.title}
@@ -150,9 +163,7 @@ export default async function MyArticles() {
                     <button
                         className="article-heart"
                         type="button"
-                        onClick={(event) => {
-                            event.preventDefault();
-                        }}
+                        
                     >
                         <LuHeart size={27} />
                     </button>
@@ -168,7 +179,7 @@ export default async function MyArticles() {
 
             <div className="articles-grid">
 
-                {remainingArticles.map((article) => (
+                {remainingArticles.map((article: ArticleType) => (
 
                     <Link
                         href={`/articles/${article.slug}`}
@@ -196,10 +207,6 @@ export default async function MyArticles() {
                         {/* Content */}
 
                         <div className="article-content">
-
-                            <span className="article-category">
-                                {article.tags?.[0] || "WRITING"}
-                            </span>
 
                             <h2>
                                 {article.title}
@@ -249,9 +256,6 @@ export default async function MyArticles() {
                         <button
                             className="article-heart"
                             type="button"
-                            onClick={(event) => {
-                                event.preventDefault();
-                            }}
                         >
                             <LuHeart size={24} />
                         </button>
